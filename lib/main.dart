@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:red_task/app/screens/payment_screen.dart';
+import 'package:red_task/app/screens/success_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: "Red App",
-      home: PaymentScreen(),
+      home: PaymentSuccessScreen(),
     );
   }
 }

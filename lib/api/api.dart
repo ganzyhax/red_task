@@ -75,7 +75,7 @@ class ApiClient {
   }
 
   static Future<String> generateBraintreeToken() async {
-    log('🔄 generateBraintreeToken...');
+    log('generateBraintreeToken...');
 
     final url = Uri.parse(
       '${AppConstant.baseUrl}/api/v1/payments/generate-and-save-braintree-client-token',

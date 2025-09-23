@@ -24,6 +24,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
     super.initState();
     final url = Uri.parse(html.window.location.href);
     stationId = url.queryParameters['stationId'];
+
+    if (stationId == null) {
+      html.window.alert('Ошибка: stationId не должен быть null');
+    }
+
     _checkDeviceType();
   }
 
