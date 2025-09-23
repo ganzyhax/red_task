@@ -40,7 +40,6 @@ dependencies:
   mobile_scanner:
   flutter_secure_storage:
   jwt_decoder:
-  flutter_braintree: ^4.0.0
   flutter_bloc:  ^8.0.1
 dev_dependencies:
   flutter_test:

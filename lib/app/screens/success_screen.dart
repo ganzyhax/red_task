@@ -1,34 +1,112 @@
 import 'package:flutter/material.dart';
 
-class SuccessScreen extends StatelessWidget {
-  const SuccessScreen({super.key});
+class PaymentSuccessScreen extends StatelessWidget {
+  const PaymentSuccessScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Готово')),
-      body: Center(
+      backgroundColor: Colors.white,
+      body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.check_circle_outline,
-                size: 96,
-                semanticLabel: 'Success',
+              // Иконка успеха
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.check, color: Colors.white, size: 40),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Павербанк выдан. Спасибо!',
-                style: TextStyle(fontSize: 20),
+
+              SizedBox(height: 24),
+
+              // Заголовок
+              Text(
+                'Payment Successful!',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
               ),
-              const SizedBox(height: 12),
-              ElevatedButton(
+
+              SizedBox(height: 16),
+
+              // Описание
+              Text(
+                'Stay Powered Anytime',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+
+              SizedBox(height: 8),
+
+              Text(
+                'To return your power bank and keep enjoying our service for free, simply download the app!',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+
+              Spacer(),
+
+              // Кнопка скачивания приложения
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    'Download App',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 12),
+
+              // Текст поддержки
+              TextButton(
                 onPressed: () {
-                  // Replace with real app link or deep link to app store
+                  // Действие для поддержки
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text('Support'),
+                      content: Text('Contact support: support@redtask.com'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
                 },
-                child: const Text('Открыть приложение'),
+                child: Text(
+                  'Nothing happened? Scalable support!',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
               ),
             ],
           ),

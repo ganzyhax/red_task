@@ -1,38 +1,226 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="red_task">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
   <title>red_task</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
 <body>
+  <div id="app"></div>
+
+  <!-- Модальное окно для карточных платежей -->
+  <div id="card-payment-modal" style="
+    position: fixed; 
+    top: 0; 
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  ">
+    <div style="
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      max-width: 400px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    ">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; font-size: 20px; font-weight: 600;">Pay with Card - $4.99</h3>
+        <button id="close-card-payment" style="
+          background: none;
+          border: none;
+          font-size: 24px;
+          cursor: pointer;
+          color: #666;
+        ">×</button>
+      </div>
+      
+      <div id="card-dropin-container" style="min-height: 200px;"></div>
+      
+      <button id="submit-card-payment" style="
+        width: 100%;
+        padding: 14px;
+        background: #000;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 20px;
+        display: none;
+      ">Pay $4.99</button>
+    </div>
+  </div>
+
+  <script>
+    window.braintreeState = { ready: false };
+
+    function loadBraintree() {
+      return new Promise((resolve) => {
+        const clientScript = document.createElement('script');
+        clientScript.src = 'https://js.braintreegateway.com/web/3.95.0/js/client.min.js';
+        clientScript.onload = () => {
+          const dropinScript = document.createElement('script');
+          dropinScript.src = 'https://js.braintreegateway.com/web/dropin/1.45.1/js/dropin.min.js';
+          dropinScript.onload = () => resolve();
+          document.head.appendChild(dropinScript);
+        };
+        document.head.appendChild(clientScript);
+      });
+    }
+
+    async function initializeBraintree() {
+      try {
+        await loadBraintree();
+        
+        window.startCardPayment = function(clientToken) {
+          return new Promise((resolve, reject) => {
+            const modal = document.getElementById('card-payment-modal');
+            const container = document.getElementById('card-dropin-container');
+            const submitButton = document.getElementById('submit-card-payment');
+            
+            container.innerHTML = '';
+            modal.style.display = 'flex';
+            submitButton.style.display = 'block';
+            submitButton.disabled = false;
+            submitButton.textContent = 'Pay $4.99';
+
+            braintree.dropin.create({
+              authorization: clientToken,
+              container: container,
+              card: {
+                cardholderName: { required: false }
+              },
+              applePay: false,
+              paypal: false,
+              googlePay: false
+            }, function(err, instance) {
+              if (err) {
+                modal.style.display = 'none';
+                reject(err);
+                return;
+              }
+
+              submitButton.onclick = function() {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Processing...';
+                
+                instance.requestPaymentMethod(function(err, payload) {
+                  if (err) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Pay $4.99';
+                    reject(err);
+                    return;
+                  }
+                  
+                  instance.teardown(() => {
+                    modal.style.display = 'none';
+                    resolve(payload.nonce);
+                  });
+                });
+              };
+
+              document.getElementById('close-card-payment').onclick = function() {
+                instance.teardown(() => {
+                  modal.style.display = 'none';
+                  reject(new Error('Payment cancelled'));
+                });
+              };
+            });
+          });
+        };
+
+        window.startApplePay = function(clientToken) {
+          return new Promise((resolve, reject) => {
+            if (!window.ApplePaySession || !window.ApplePaySession.canMakePayments()) {
+              reject(new Error('Apple Pay not available on this device'));
+              return;
+            }
+
+            braintree.client.create({
+              authorization: clientToken
+            }, function(clientErr, clientInstance) {
+              if (clientErr) {
+                reject(clientErr);
+                return;
+              }
+
+              braintree.applePay.create({
+                client: clientInstance
+              }, function(applePayErr, applePayInstance) {
+                if (applePayErr) {
+                  reject(applePayErr);
+                  return;
+                }
+
+                const paymentRequest = applePayInstance.createPaymentRequest({
+                  total: {
+                    label: 'Monthly Subscription',
+                    amount: '4.99'
+                  },
+                  countryCode: 'US',
+                  currencyCode: 'USD'
+                });
+
+                const session = new ApplePaySession(4, paymentRequest);
+
+                session.onvalidatemerchant = function(event) {
+                  applePayInstance.performValidation({
+                    validationURL: event.validationURL,
+                    displayName: 'Red Task'
+                  }, function(validationErr, merchantSession) {
+                    if (validationErr) {
+                      session.abort();
+                      reject(validationErr);
+                      return;
+                    }
+                    session.completeMerchantValidation(merchantSession);
+                  });
+                };
+
+                session.onpaymentauthorized = function(event) {
+                  applePayInstance.tokenize({
+                    token: event.payment.token
+                  }, function(tokenizeErr, payload) {
+                    if (tokenizeErr) {
+                      session.completePayment(ApplePaySession.STATUS_FAILURE);
+                      reject(tokenizeErr);
+                      return;
+                    }
+
+                    session.completePayment(ApplePaySession.STATUS_SUCCESS);
+                    resolve(payload.nonce);
+                  });
+                };
+
+                session.begin();
+              });
+            });
+          });
+        };
+
+        window.braintreeState.ready = true;
+        window.braintreeReady = true;
+        
+      } catch (error) {
+        console.error('Braintree init error:', error);
+      }
+    }
+
+    initializeBraintree();
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

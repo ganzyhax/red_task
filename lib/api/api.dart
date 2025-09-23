@@ -5,31 +5,72 @@ import 'package:red_task/constants/app_constants.dart';
 import 'package:red_task/local_storage.dart';
 
 class ApiClient {
-  // mogu napisat' tut crud functions with dio, dlya tz dumaiu tak poidet
-
-  static const headers = {
-    'Content-Type': 'application/json',
-    // Add Authorization header after auth
-  };
+  static const headers = {'Content-Type': 'application/json'};
 
   static Future<void> createAppleAccount() async {
     final url = Uri.parse(
       '${AppConstant.baseUrl}/api/v1/auth/apple/generate-account',
     );
-    log('🔄 Creating Apple account...');
 
     final res = await http.get(url, headers: {'accept': 'application/json'});
 
-    log('Status: ${res.statusCode}');
-    log('Body: ${res.body}');
-
     if (res.statusCode == 200 || res.statusCode == 201) {
-      log("✅ Account created");
       final body = jsonDecode(res.body);
 
       await LocalUtils.setAccessToken(body['accessJwt']);
     } else {
       throw Exception("❌ Failed: ${res.statusCode}");
+    }
+  }
+
+  static Future<bool> addPaymentMethod(
+    String paymentToken, {
+    String paymentType = 'card',
+  }) async {
+    String token = await LocalUtils.getAccessToken() ?? '';
+
+    final response = await http.post(
+      Uri.parse('${AppConstant.baseUrl}/api/v1/payments/add-payment-method'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: json.encode({
+        'paymentNonceFromTheClient': paymentToken,
+        'description': 'Payment test',
+        'paymentType': paymentType,
+      }),
+    );
+
+    print(response.body.toString());
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print(data.toString());
+      return true;
+    } else {
+      throw Exception('Failed to add payment method: ${response.body}');
+    }
+  }
+
+  static Future<bool> createSubscription(String paymentToken) async {
+    String token = await LocalUtils.getAccessToken() ?? '';
+
+    final response = await http.post(
+      Uri.parse(
+        '${AppConstant.baseUrl}/api/v1/payments/subscription/create-subscription-transaction-v2?disableWelcomeDiscount=false&welcomeDiscount=10',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: json.encode({'paymentToken': paymentToken, 'thePlanId': 'tss2'}),
+    );
+    print('HERERE' + response.body.toString());
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return data;
+    } else {
+      throw Exception('Failed to create subscription: ${response.body}');
     }
   }
 
@@ -64,7 +105,10 @@ class ApiClient {
     );
     final body = jsonEncode({
       'cabinetId': stationId,
-      'connectionKey': paymentToken,
+
+      // 'connectionKey': paymentToken,
+      'connectionKey':
+          'fdbdd9f73579482e21c393797580de40f11c8385659de35ea0472ab0a68cc298',
     });
     String token = await LocalUtils.getAccessToken() ?? '';
 
@@ -73,10 +117,10 @@ class ApiClient {
       body: body,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token,
+        'Authorization': 'Bearer $token',
       },
     );
-    log(res.body.toString());
+    print(res.body.toString());
     return res.statusCode == 200 || res.statusCode == 201;
   }
 }
